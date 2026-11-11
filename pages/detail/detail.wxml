@@ -1,0 +1,110 @@
+<view class="page">
+  <view wx:if="{{loading}}" class="loading">加载中…</view>
+
+  <view wx:elif="{{fund}}" class="hero card">
+    <view class="hero-head">
+      <view class="hero-name">{{fund.name}}</view>
+      <view class="hero-watch {{inWatchlist ? 'on' : ''}}" bindtap="toggleWatch">
+        {{inWatchlist ? '已添加' : '＋ 自选'}}
+      </view>
+    </view>
+
+    <view class="hero-info">
+      <text class="info-item code">{{fund.code}}</text>
+      <text wx:if="{{fund.ftypeText}}" class="info-item">{{fund.ftypeText}}</text>
+      <text wx:if="{{fund.sizeText}}" class="info-item">{{fund.sizeText}}</text>
+    </view>
+
+    <view class="hero-main">
+      <view class="hero-item main">
+        <view class="hero-value {{fund.cls}}">{{fund.pctText}}</view>
+        <view class="hero-label">估算涨幅<text wx:if="{{today}}">({{today}})</text></view>
+      </view>
+      <view class="hero-item">
+        <view class="hero-value {{fund.lastDayCls}}">{{fund.lastDayPctText}}</view>
+        <view class="hero-label">日涨幅<text wx:if="{{fund.lastDayDate}}">({{fund.lastDayDate}})</text></view>
+      </view>
+      <view class="hero-item">
+        <view class="hero-value">{{fund.prevNavText}}</view>
+        <view class="hero-label">净值<text wx:if="{{fund.prevNavDate}}">({{fund.prevNavDate}})</text></view>
+      </view>
+    </view>
+
+    <view wx:if="{{fund.msg}}" class="hero-msg">{{fund.msg}}</view>
+  </view>
+
+  <view wx:else class="loading">暂无数据，请下拉重试</view>
+
+  <!-- 当日走势 -->
+  <view wx:if="{{trend}}" class="card chart-card">
+    <view class="chart-header">
+      <view class="chart-date">{{trendDateText}}<text wx:if="{{touchPct}}" class="chart-cursor">  {{touchTime}}  <text class="{{touchCls}}">{{touchPct}}</text></text></view>
+      <text wx:if="{{fund.benchText}}" class="chart-bench">{{fund.benchText}}</text>
+    </view>
+    <view class="chart-wrap">
+      <canvas
+        type="2d"
+        id="trendCanvas"
+        class="chart"
+        bindtouchstart="onTouchChart"
+        bindtouchmove="onTouchChart"
+        bindtouchend="onTouchEnd"
+        bindtouchcancel="onTouchEnd"
+      ></canvas>
+    </view>
+    <view wx:if="{{fund.benchDesc}}" class="chart-desc">
+      <view class="chart-desc-title">指数介绍</view>
+      <view class="chart-desc-text">{{fund.benchDesc}}</view>
+    </view>
+  </view>
+
+  <view wx:elif="{{!trendLoaded && fund && !fund.isBond}}" class="card chart-card chart-placeholder">
+    <view class="chart-header"></view>
+    <view class="chart-wrap chart-skeleton">
+      <text class="chart-skeleton-text">走势加载中…</text>
+    </view>
+  </view>
+
+  <view wx:elif="{{trendLoaded && fund && !fund.isBond}}" class="card chart-empty">
+    <text>当日分时暂不可用</text>
+    <text class="chart-empty-sub">当前非交易时段或暂无可用分时数据</text>
+  </view>
+
+  <view wx:if="{{rows.length}}" class="table-section">
+    <view class="section-head">
+      <text class="section-title">重仓股票</text>
+      <text class="section-extra">{{fund.coverageText}}{{fund.coverageText && fund.periodText ? ' · ' : ''}}{{fund.periodText}}</text>
+    </view>
+
+    <view class="card table">
+      <view class="tr th">
+        <text class="td name">名称</text>
+        <text class="td num">涨幅</text>
+        <text class="td num">持仓占比</text>
+        <text class="td num">较上期</text>
+      </view>
+      <view class="tr" wx:for="{{rows}}" wx:key="code">
+        <view class="td name">
+          <text class="s-name">{{item.name}}</text>
+          <view class="s-sub">
+            <text class="s-code">{{item.code}}</text>
+            <text wx:if="{{item.industry}}" class="s-ind">{{item.industry}}</text>
+          </view>
+        </view>
+        <view class="td num quote">
+          <text class="{{item.cls}}">{{item.pctText}}</text>
+        </view>
+        <text class="td num">{{item.weightText}}</text>
+        <view class="td num">
+          <text wx:if="{{item.isNew}}" class="up">新增</text>
+          <text wx:elif="{{item.deltaText}}" class="{{item.deltaCls}}">{{item.deltaText}}{{item.deltaArrow}}</text>
+          <text wx:else class="flat">--</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view wx:elif="{{fund && !fund.hasPct && !fund.isBond}}" class="note solo">
+    该基金暂无当日估值，仅展示持仓与上一净值。
+  </view>
+</view>
