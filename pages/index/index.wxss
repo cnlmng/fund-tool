@@ -528,6 +528,12 @@
   color: #6a4ff0;
 }
 
+.menu-icon.remote {
+  background: #e7f5f3;
+  color: #16756d;
+  font-size: 20rpx;
+}
+
 /* CSS 画三横杠，避免 unicode 字符基线不居中 */
 .menu-icon.setting .bars {
   width: 24rpx;

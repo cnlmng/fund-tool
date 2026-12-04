@@ -1,0 +1,45 @@
+<view class="remote-page">
+  <view class="connection-bar">
+    <button class="action scan-action {{connecting || connected ? 'inactive' : ''}}" size="mini" bindtap="onScan" disabled="{{connecting || connected}}">{{scanning ? '停止扫描' : '扫描'}}</button>
+    <view class="device-select" wx:if="{{!connected}}">
+      <picker class="device-picker" mode="selector" range="{{deviceOptions}}" range-key="label" value="{{selectedDeviceIndex}}" bindchange="onDeviceChange" disabled="{{connecting || deviceOptions.length <= 1}}">
+        <view class="device-picker-value">
+          <text class="device-picker-label">{{deviceOptions[selectedDeviceIndex].label}}</text>
+          <text class="device-picker-arrow">▾</text>
+        </view>
+      </picker>
+      <button class="action connect-action {{connecting || !selectedDeviceIndex ? 'inactive' : ''}}" size="mini" bindtap="onConnect" disabled="{{connecting || !selectedDeviceIndex}}">连接</button>
+    </view>
+    <text class="connection-status {{statusTone}}">{{statusText}}</text>
+    <button class="action disconnect-action" size="mini" wx:if="{{connected}}" bindtap="onDisconnect">断开</button>
+  </view>
+
+  <view class="control-row">
+    <view class="stick-group">
+      <view class="stick" id="left-stick" data-side="left" catchtouchstart="onStickStart" catchtouchmove="onStickMove" catchtouchend="onStickEnd" catchtouchcancel="onStickCancel">
+        <view class="stick-axis horizontal"></view>
+        <view class="stick-axis vertical"></view>
+        <view class="stick-knob" style="left: {{leftKnobX}}%; top: {{leftKnobY}}%;"></view>
+      </view>
+      <text class="stick-label">油门 {{leftY}} · 方向 {{leftX}}</text>
+    </view>
+
+    <view class="middle">
+      <text class="butterfly">🦋</text>
+      <text class="battery">当前电量 {{battery}}</text>
+      <button class="output {{outputOn ? 'enabled' : ''}}" bindtap="onToggle" disabled="{{!connected || controlFault}}">
+        <text class="output-label">控制 {{outputOn ? 'ON' : 'OFF'}}</text>
+      </button>
+    </view>
+
+    <view class="stick-group">
+      <view class="stick" id="right-stick" data-side="right" catchtouchstart="onStickStart" catchtouchmove="onStickMove" catchtouchend="onStickEnd" catchtouchcancel="onStickCancel">
+        <view class="stick-axis horizontal"></view>
+        <view class="stick-axis vertical"></view>
+        <view class="stick-knob" style="left: {{rightKnobX}}%; top: {{rightKnobY}}%;"></view>
+      </view>
+      <text class="stick-label">横滚 {{rightX}} · 俯仰 {{rightY}}</text>
+    </view>
+  </view>
+
+</view>

@@ -806,6 +806,11 @@ Page({
     this.onOpenBackup();
   },
 
+  onMenuButterfly() {
+    this.setData({ menuShow: false });
+    wx.navigateTo({ url: '/pages/butterfly/butterfly' });
+  },
+
   /* ---------- 云备份 ---------- */
   /** 点击 ☁：智能同步 */
   onOpenBackup() {

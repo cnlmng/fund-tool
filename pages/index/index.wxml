@@ -100,6 +100,10 @@
             </view>
             <text class="menu-title">修改持仓</text>
           </view>
+          <view class="menu-item" catchtap="onMenuButterfly">
+            <text class="menu-icon remote">BLE</text>
+            <text class="menu-title">遥控器</text>
+          </view>
         </view>
       </view>
       <text wx:elif="{{editMode}}" class="gear exit" catchtap="onToggleEdit">退出</text>
