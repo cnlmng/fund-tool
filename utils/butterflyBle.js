@@ -95,7 +95,8 @@ class ButterflyBle {
         (result.serviceId || '').toLowerCase() !== (this.serviceId || '').toLowerCase() ||
         (result.characteristicId || '').toLowerCase() !== (this.txId || '').toLowerCase() ||
         !result.value) return;
-    this._emit('status', protocol.parseStatus(result.value));
+    const status = protocol.parseStatus(result.value);
+    if (status) this._emit('status', status);
   }
 
   async scan() {
@@ -148,7 +149,7 @@ class ButterflyBle {
       const services = await call(this.api, 'getBLEDeviceServices', { deviceId: deviceId });
       if (!this._current(session, deviceId)) return;
       const service = (services.services || []).find((item) => item.uuid.toLowerCase() === protocol.SERVICE_UUID);
-      if (!service) throw new Error('未找到原厂 BLE 服务');
+      if (!service) throw new Error('未找到兼容的 BLE 服务');
       const result = await call(this.api, 'getBLEDeviceCharacteristics', {
         deviceId: deviceId, serviceId: service.uuid
       });
@@ -156,7 +157,7 @@ class ButterflyBle {
       const characteristics = result.characteristics || [];
       const rx = characteristics.find((item) => item.uuid.toLowerCase() === protocol.RX_UUID && item.properties.write);
       const tx = characteristics.find((item) => item.uuid.toLowerCase() === protocol.TX_UUID && item.properties.notify);
-      if (!rx || !tx) throw new Error('原厂 BLE 写入或通知特征不匹配');
+      if (!rx || !tx) throw new Error('BLE 写入或通知特征不匹配');
       this.serviceId = service.uuid;
       this.rxId = rx.uuid;
       this.txId = tx.uuid;
@@ -169,7 +170,7 @@ class ButterflyBle {
         this._emit('warning', { message: '电量通知不可用：' + message(error) });
       }
       if (!this._current(session, deviceId)) return;
-      await this._write(protocol.STOP_FRAME);
+      await this._write(protocol.CENTER_FRAME);
       if (!this._current(session, deviceId)) return;
       this.connecting = false;
       this.ready = true;
@@ -197,7 +198,7 @@ class ButterflyBle {
 
   stop() {
     if (!this.ready || this.disposed) return Promise.resolve(false);
-    this.pending = protocol.STOP_FRAME;
+    this.pending = protocol.CENTER_FRAME;
     return this._drain();
   }
 
@@ -211,9 +212,10 @@ class ButterflyBle {
         try {
           await this._write(frame);
         } catch (error) {
-          this.pending = frame === protocol.STOP_FRAME ? null : protocol.STOP_FRAME;
+          if (this.session !== session) return false;
+          this.pending = frame === protocol.CENTER_FRAME ? null : protocol.CENTER_FRAME;
           this._emit('writeError', { message: message(error) });
-          if (frame === protocol.STOP_FRAME) return false;
+          if (frame === protocol.CENTER_FRAME) return false;
           continue;
         }
       }

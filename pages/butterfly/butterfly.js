@@ -12,7 +12,13 @@ Page({
     deviceOptions: [{ deviceId: '', label: '选择设备' }],
     selectedDeviceIndex: 0,
     battery: '--',
-    outputOn: false,
+    roll: '--',
+    pitch: '--',
+    yaw: '--',
+    imuStatus: '未连接',
+    imuSupported: false,
+    imuEnabled: false,
+    imuActive: false,
     leftX: 100,
     leftY: 0,
     rightX: 100,
@@ -24,7 +30,9 @@ Page({
   },
 
   onLoad() {
+    this._visible = false;
     this._devices = {};
+    this._lastStatusAt = 0;
     this._rects = {};
     this._touchIds = { left: null, right: null };
     this._link = new ButterflyBle(wx, (event) => this._handleBle(event));
@@ -39,19 +47,35 @@ Page({
   },
 
   onShow() {
-    if (this._link && this._link.ready) this._link.stop();
+    this._visible = true;
   },
 
   onHide() {
-    this._stopOutput(true);
+    this._visible = false;
+    this._stopSending();
     this._resetSticks();
+    this.setData({ imuEnabled: false, imuActive: false, imuSupported: false });
+    if (this._link) this._link.disconnect();
   },
 
   onUnload() {
     this._gone = true;
-    this._stopTimer();
-    this._keepScreen(false);
+    this._visible = false;
+    this._stopSending();
     if (this._link) this._link.dispose();
+  },
+
+  _resetConnectionUi(statusText, statusTone, connecting = false) {
+    this._lastStatusAt = 0;
+    this._stopSending();
+    this._resetSticks();
+    this.setData({
+      connected: false, connecting: connecting, controlFault: false,
+      battery: '--', roll: '--', pitch: '--', yaw: '--',
+      imuStatus: connecting ? '等待数据' : '未连接',
+      imuSupported: false, imuEnabled: false, imuActive: false,
+      statusText: statusText, statusTone: statusTone
+    }, () => this._measureSticks());
   },
 
   _handleBle(event) {
@@ -77,35 +101,41 @@ Page({
         statusTone: event.on ? 'working' : 'idle'
       });
     } else if (event.type === 'connecting') {
-      this.setData({ connecting: true, statusText: '连接中…', statusTone: 'working' });
+      this._resetConnectionUi('连接中…', 'working', true);
     } else if (event.type === 'connected') {
+      if (!this._visible) {
+        this._link.disconnect();
+        return;
+      }
       const selectedDevice = this.data.deviceOptions[this.data.selectedDeviceIndex];
       this._resetSticks();
       this.setData({
-        connecting: false, connected: true, outputOn: false,
+        connecting: false, connected: true,
         controlFault: false,
         statusText: selectedDevice && selectedDevice.name ? '已连接：' + selectedDevice.name : '已连接',
         statusTone: 'success'
-      }, () => this._measureSticks());
+      }, () => {
+        this._measureSticks();
+        this._startSending();
+      });
     } else if (event.type === 'status') {
-      this.setData({ battery: event.battery });
+      this._lastStatusAt = Date.now();
+      const imuEnabled = !!(this.data.imuEnabled && event.imuSupported && event.imuStatus === '正常');
+      const wasEnabled = this.data.imuEnabled;
+      this.setData({ battery: event.battery, roll: event.roll, pitch: event.pitch, yaw: event.yaw,
+        imuStatus: event.imuStatus, imuSupported: !!event.imuSupported,
+        imuEnabled: imuEnabled, imuActive: imuEnabled && !!event.imuActive }, () => {
+        if (wasEnabled && !imuEnabled) this._sendFrame();
+      });
     } else if (event.type === 'lost' || event.type === 'failed') {
-      this._stopOutput(false);
-      this._resetSticks();
-      this.setData({
-        connected: false, connecting: false, controlFault: false, battery: '--',
-        statusText: event.type === 'lost' ? '意外断连：无法保证停翼' : '连接失败：' + event.message,
-        statusTone: 'error'
-      }, () => this._measureSticks());
+      this._resetConnectionUi(event.type === 'lost' ? '意外断连：无法保证停翼' :
+        '连接失败：' + event.message, 'error');
     } else if (event.type === 'disconnected') {
-      this._resetSticks();
-      this.setData({
-        connected: false, connecting: false, controlFault: false, battery: '--',
-        statusText: '未连接', statusTone: 'idle'
-      }, () => this._measureSticks());
+      this._resetConnectionUi('未连接', 'idle');
     } else if (event.type === 'writeError') {
-      this._stopOutput(false);
-      this.setData({ controlFault: true, statusText: '写入失败；请断开后重连', statusTone: 'error' });
+      this._stopSending();
+      this.setData({ controlFault: true, statusText: '写入失败；请断开后重连',
+        statusTone: 'error', imuEnabled: false, imuActive: false });
     } else if (event.type === 'error') {
       this.setData({ scanning: false, statusText: '蓝牙错误：' + event.message, statusTone: 'error' });
     } else if (event.type === 'warning') {
@@ -126,6 +156,7 @@ Page({
   onDeviceChange(event) {
     const index = Number(event.detail.value);
     if (Number.isInteger(index) && index >= 0 && index < this.data.deviceOptions.length) {
+      if (index && this._link.scanning) this._link.stopScan();
       this.setData({
         selectedDeviceIndex: index,
         statusText: this.data.scanning ? '扫描中…' : index ? '未连接' : '请选择设备',
@@ -141,35 +172,43 @@ Page({
   },
 
   onDisconnect() {
-    this._stopOutput(false);
+    this._stopSending();
     this._resetSticks();
+    this.setData({ imuEnabled: false, imuActive: false, imuSupported: false });
     this._link.disconnect();
   },
 
-  onToggle() {
-    if (!this.data.connected || this.data.controlFault) return;
-    if (this.data.outputOn) {
-      this._stopOutput(true);
-      return;
-    }
-    if (this.data.leftY !== 0) {
-      wx.showToast({ title: '请先将左摇杆油门归零', icon: 'none' });
-      return;
-    }
-    this.setData({ outputOn: true });
+  onImuChange(event) {
+    const enabled = !!(event.detail.value && this.data.connected && !this.data.controlFault &&
+      this.data.imuSupported && this.data.imuStatus === '正常');
+    this.setData({ imuEnabled: enabled, imuActive: enabled && this.data.imuActive },
+      () => this._sendFrame());
+  },
+
+  _startSending() {
+    if (!this._visible || !this.data.connected || this.data.controlFault || !this._link.ready) return;
+    this._stopTimer();
     this._keepScreen(true);
     this._sendFrame();
     this._timer = setInterval(() => this._sendFrame(), protocol.PERIOD_MS);
   },
 
   _sendFrame() {
-    if (!this.data.connected || !this.data.outputOn) return;
+    if (!this._visible || !this.data.connected || this.data.controlFault || !this._link.ready) return;
+    let imuControl = this.data.imuEnabled;
+    if (this._lastStatusAt && Date.now() - this._lastStatusAt > 1500 &&
+        this.data.imuStatus !== '等待数据') {
+      imuControl = false;
+      this.setData({ battery: '--', roll: '--', pitch: '--', yaw: '--', imuStatus: '等待数据',
+        imuSupported: false, imuEnabled: false, imuActive: false });
+    }
     this._link.send(protocol.frame({
       yaw: this.data.leftX,
       throttle: this.data.leftY,
       roll: this.data.rightX,
-      pitch: this.data.rightY
-    }, true));
+      pitch: this.data.rightY,
+      imuControl: imuControl
+    }));
   },
 
   _stopTimer() {
@@ -177,11 +216,9 @@ Page({
     this._timer = null;
   },
 
-  _stopOutput(sendStop) {
+  _stopSending() {
     this._stopTimer();
-    if (!this._gone) this.setData({ outputOn: false });
     this._keepScreen(false);
-    if (sendStop && this._link) this._link.stop();
   },
 
   _keepScreen(on) {

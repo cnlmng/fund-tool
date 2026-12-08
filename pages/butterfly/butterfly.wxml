@@ -21,15 +21,46 @@
         <view class="stick-axis vertical"></view>
         <view class="stick-knob" style="left: {{leftKnobX}}%; top: {{leftKnobY}}%;"></view>
       </view>
-      <text class="stick-label">油门 {{leftY}} · 方向 {{leftX}}</text>
+      <text class="stick-label">油门 {{leftY}} · 偏航 {{leftX}}</text>
     </view>
 
     <view class="middle">
-      <text class="butterfly">🦋</text>
-      <text class="battery">当前电量 {{battery}}</text>
-      <button class="output {{outputOn ? 'enabled' : ''}}" bindtap="onToggle" disabled="{{!connected || controlFault}}">
-        <text class="output-label">控制 {{outputOn ? 'ON' : 'OFF'}}</text>
-      </button>
+      <view class="telemetry-screen">
+        <view class="screen-top">
+          <view class="screen-link {{connected ? 'online' : ''}}">
+            <view class="screen-dot"></view>
+            <text>BLE</text>
+          </view>
+          <view class="screen-battery">
+            <view class="screen-battery-track">
+              <view class="screen-battery-fill" style="width: {{battery === '--' ? '0%' : battery}};"></view>
+            </view>
+            <text>{{battery}}</text>
+          </view>
+        </view>
+        <view class="screen-content">
+          <view class="screen-readout">
+            <text class="screen-label">滚转</text>
+            <text class="screen-value">{{roll}}</text>
+          </view>
+          <view class="screen-center">
+            <text class="butterfly">🦋</text>
+            <view class="screen-yaw-readout">
+              <text class="screen-label">相对偏航</text>
+              <text class="screen-value">{{yaw}}</text>
+            </view>
+          </view>
+          <view class="screen-readout screen-readout-right">
+            <text class="screen-label">俯仰</text>
+            <text class="screen-value">{{pitch}}</text>
+          </view>
+        </view>
+        <text class="screen-imu">IMU {{imuActive ? '反馈已启用' : imuEnabled ? '等待反馈' : imuStatus}}</text>
+      </view>
+      <view class="imu-switch-row">
+        <text>IMU 控制</text>
+        <switch class="imu-switch" checked="{{imuEnabled}}" disabled="{{!connected || controlFault || !imuSupported || imuStatus !== '正常'}}" bindchange="onImuChange" color="#29855c" />
+      </view>
     </view>
 
     <view class="stick-group">
@@ -38,7 +69,7 @@
         <view class="stick-axis vertical"></view>
         <view class="stick-knob" style="left: {{rightKnobX}}%; top: {{rightKnobY}}%;"></view>
       </view>
-      <text class="stick-label">横滚 {{rightX}} · 俯仰 {{rightY}}</text>
+      <text class="stick-label">滚转 {{rightX}} · 俯仰 {{rightY}}</text>
     </view>
   </view>
 
