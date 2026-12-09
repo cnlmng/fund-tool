@@ -26,7 +26,8 @@ Page({
     leftKnobX: 50,
     leftKnobY: 86,
     rightKnobX: 50,
-    rightKnobY: 50
+    rightKnobY: 50,
+    squareStick: false
   },
 
   onLoad() {
@@ -185,6 +186,10 @@ Page({
       () => this._sendFrame());
   },
 
+  onStickModeChange(event) {
+    this.setData({ squareStick: !!event.detail.value });
+  },
+
   _startSending() {
     if (!this._visible || !this.data.connected || this.data.controlFault || !this._link.ready) return;
     this._stopTimer();
@@ -257,10 +262,15 @@ Page({
     const radius = Math.min(rect.width, rect.height) * 0.36;
     let dx = (touch.clientX - rect.left - rect.width / 2) / radius;
     let dy = (touch.clientY - rect.top - rect.height / 2) / radius;
-    const length = Math.hypot(dx, dy);
-    if (length > 1) {
-      dx /= length;
-      dy /= length;
+    if (this.data.squareStick) {
+      dx = Math.max(-1, Math.min(1, dx));
+      dy = Math.max(-1, Math.min(1, dy));
+    } else {
+      const length = Math.hypot(dx, dy);
+      if (length > 1) {
+        dx /= length;
+        dy /= length;
+      }
     }
     this._setStick(side, Math.round(100 + dx * 100), Math.round(100 - dy * 100));
   },

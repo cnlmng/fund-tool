@@ -14,9 +14,10 @@
     <button class="action disconnect-action" size="mini" wx:if="{{connected}}" bindtap="onDisconnect">断开</button>
   </view>
 
-  <view class="control-row">
+  <view class="control-area">
+    <view class="control-row">
     <view class="stick-group">
-      <view class="stick" id="left-stick" data-side="left" catchtouchstart="onStickStart" catchtouchmove="onStickMove" catchtouchend="onStickEnd" catchtouchcancel="onStickCancel">
+      <view class="stick {{squareStick ? 'square' : ''}}" id="left-stick" data-side="left" catchtouchstart="onStickStart" catchtouchmove="onStickMove" catchtouchend="onStickEnd" catchtouchcancel="onStickCancel">
         <view class="stick-axis horizontal"></view>
         <view class="stick-axis vertical"></view>
         <view class="stick-knob" style="left: {{leftKnobX}}%; top: {{leftKnobY}}%;"></view>
@@ -57,20 +58,28 @@
         </view>
         <text class="screen-imu">IMU {{imuActive ? '反馈已启用' : imuEnabled ? '等待反馈' : imuStatus}}</text>
       </view>
-      <view class="imu-switch-row">
-        <text>IMU 控制</text>
-        <switch class="imu-switch" checked="{{imuEnabled}}" disabled="{{!connected || controlFault || !imuSupported || imuStatus !== '正常'}}" bindchange="onImuChange" color="#29855c" />
-      </view>
     </view>
 
     <view class="stick-group">
-      <view class="stick" id="right-stick" data-side="right" catchtouchstart="onStickStart" catchtouchmove="onStickMove" catchtouchend="onStickEnd" catchtouchcancel="onStickCancel">
+      <view class="stick {{squareStick ? 'square' : ''}}" id="right-stick" data-side="right" catchtouchstart="onStickStart" catchtouchmove="onStickMove" catchtouchend="onStickEnd" catchtouchcancel="onStickCancel">
         <view class="stick-axis horizontal"></view>
         <view class="stick-axis vertical"></view>
         <view class="stick-knob" style="left: {{rightKnobX}}%; top: {{rightKnobY}}%;"></view>
       </view>
       <text class="stick-label">滚转 {{rightX}} · 俯仰 {{rightY}}</text>
     </view>
+  </view>
+
+  <view class="switch-bar">
+    <view class="imu-switch-row">
+      <text>摇杆</text>
+      <switch class="imu-switch" checked="{{squareStick}}" bindchange="onStickModeChange" color="#29855c" />
+    </view>
+    <view class="imu-switch-row">
+      <text>IMU 控制</text>
+      <switch class="imu-switch" checked="{{imuEnabled}}" disabled="{{!connected || controlFault || !imuSupported || imuStatus !== '正常'}}" bindchange="onImuChange" color="#29855c" />
+    </view>
+  </view>
   </view>
 
 </view>

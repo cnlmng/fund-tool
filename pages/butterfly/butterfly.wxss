@@ -123,11 +123,19 @@
   margin-left: 6px;
 }
 
+.control-area {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
 .control-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex: 1;
+  flex: 0 0 auto;
   min-height: 0;
 }
 
@@ -137,6 +145,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  padding-top: 18px;
 }
 
 .stick {
@@ -150,6 +159,10 @@
   background: #ffffff;
   box-sizing: border-box;
   overflow: hidden;
+}
+
+.stick.square {
+  border-radius: 12rpx;
 }
 
 .stick-axis {
@@ -328,16 +341,25 @@
   text-align: center;
 }
 
-.imu-switch-row {
+.switch-bar {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 24px;
+  padding: 2px 0 0;
+}
+
+.imu-switch-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   color: #42516b;
+  font-size: 12px;
   white-space: nowrap;
 }
 
 .imu-switch {
   transform: scale(0.75);
-  margin: -4px -5px;
+  margin: -4px 0;
 }
