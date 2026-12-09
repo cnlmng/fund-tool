@@ -105,6 +105,6 @@
   </view>
 
   <view wx:elif="{{fund && !fund.hasPct && !fund.isBond}}" class="note solo">
-    该基金暂无当日估值，仅展示持仓与上一净值。
+    该账单暂无当日估值，仅展示持仓与上一净值。
   </view>
 </view>

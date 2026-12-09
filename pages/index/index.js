@@ -146,7 +146,7 @@ Page({
   /** 右上角分享 */
   onShareAppMessage() {
     return {
-      title: '投基工具 · 基金估值实时查看',
+      title: '投基工具 · 账单估值实时查看',
       path: '/pages/index/index'
     };
   },
@@ -393,7 +393,7 @@ Page({
         }
 
         // 表头日期：按列表多数行的展示口径决定（净值日 / 行情日），
-        // 避免某只净值日或行情日滞后的基金（QDII、港股等）单独绑架整个表头
+        // 避免某只净值日或行情日滞后的账单（QDII、港股等）单独绑架整个表头
         let actualCnt = 0;
         let estCnt = 0;
         let navMax = '';
@@ -575,7 +575,7 @@ Page({
     });
   },
 
-  /** 删除已勾选的基金（自选/持仓） */
+  /** 删除已勾选的账单（自选/持仓） */
   onDeleteSelected() {
     const isHold = this.data.tab === 'hold';
     const key = isHold ? 'holdRows' : 'funds';
@@ -584,7 +584,7 @@ Page({
     const codes = selected.map(function (it) { return it.code; });
     wx.showModal({
       title: '删除确认',
-      content: (isHold ? '确定从持仓删除 ' : '确定从自选移除 ') + selected.length + ' 只基金？',
+      content: (isHold ? '确定从持仓删除 ' : '确定从自选移除 ') + selected.length + ' 只账单？',
       confirmColor: '#e0403f',
       success: (res) => {
         if (!res.confirm) return;
@@ -681,11 +681,11 @@ Page({
     this.setData({ holdingAddCode: e.detail.value || '', holdingAddError: '', holdingAddSearching: false, holdingsError: '' });
     if (!code) return;
     if (!/^\d{6}$/.test(code)) {
-      if (code.length >= config.maxCodeLen) this.setData({ holdingAddError: '请输入 6 位基金代码' });
+      if (code.length >= config.maxCodeLen) this.setData({ holdingAddError: '请输入 6 位账单代码' });
       return;
     }
     if (this.data.holdingsDraft.some(function (row) { return row.code === code; })) {
-      this.setData({ holdingAddError: '该基金已在持有列表' });
+      this.setData({ holdingAddError: '该账单已在持有列表' });
       return;
     }
     this.setData({ holdingAddSearching: true });
@@ -698,11 +698,11 @@ Page({
       if (seq !== this._holdingAddSeq || !this.data.holdingsEdit || code !== this.data.holdingAddCode.trim()) return;
       const hit = (list || []).find(function (it) { return it.code === code && it.name; });
       if (!hit) {
-        this.setData({ holdingAddSearching: false, holdingAddError: '未找到该基金' });
+        this.setData({ holdingAddSearching: false, holdingAddError: '未找到该账单' });
         return;
       }
       if (this.data.holdingsDraft.some(function (row) { return row.code === code; })) {
-        this.setData({ holdingAddSearching: false, holdingAddError: '该基金已在持有列表' });
+        this.setData({ holdingAddSearching: false, holdingAddError: '该账单已在持有列表' });
         return;
       }
       this.setData({
@@ -748,8 +748,8 @@ Page({
     const pendingCode = this.data.holdingAddCode.trim();
     if (pendingCode) {
       this.setData({
-        holdingAddError: this.data.holdingAddSearching ? '正在查询基金，请稍后保存'
-          : this.data.holdingAddError || '请等待基金名称识别后保存'
+        holdingAddError: this.data.holdingAddSearching ? '正在查询账单，请稍后保存'
+          : this.data.holdingAddError || '请等待账单名称识别后保存'
       });
       return;
     }

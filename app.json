@@ -5,7 +5,7 @@
     "pages/butterfly/butterfly"
   ],
   "window": {
-    "navigationBarTitleText": "基金估值",
+    "navigationBarTitleText": "账单估值",
     "navigationBarBackgroundColor": "#ffffff",
     "navigationBarTextStyle": "black",
     "backgroundColor": "#f5f6f8"

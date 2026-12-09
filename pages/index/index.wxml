@@ -5,7 +5,7 @@
     <input
       class="search-input"
       value="{{keyword}}"
-      placeholder="搜索基金代码"
+      placeholder="搜索账单代码"
       placeholder-class="ph"
       confirm-type="search"
       bindinput="onInput"
@@ -33,7 +33,7 @@
   <!-- 搜索结果（catchtap 阻止冒泡） -->
   <view wx:if="{{showResults && keyword}}" class="results card" catchtap="noop">
     <view wx:if="{{searching}}" class="result-tip">搜索中…</view>
-    <view wx:elif="{{!results.length}}" class="result-tip">未找到相关基金</view>
+    <view wx:elif="{{!results.length}}" class="result-tip">未找到相关账单</view>
     <view
       wx:for="{{results}}"
       wx:key="code"
@@ -161,7 +161,7 @@
       </view>
       <view class="fund holdings-editor-row">
         <view class="fund-name holdings-add-name">
-          <input class="holdings-add-input" type="number" maxlength="6" value="{{holdingAddCode}}" placeholder="基金代码" bindinput="onHoldingAddInput" />
+          <input class="holdings-add-input" type="number" maxlength="6" value="{{holdingAddCode}}" placeholder="账单代码" bindinput="onHoldingAddInput" />
           <text wx:if="{{holdingAddSearching || holdingAddError}}" class="holdings-add-status {{holdingAddSearching ? 'searching' : ''}}">{{holdingAddSearching ? '查询中…' : holdingAddError}}</text>
         </view>
         <text class="fund-pct profit-col holdings-add-default">0.00</text>
@@ -208,7 +208,7 @@
     <view class="empty-art">
       <text class="art-line">帮助您记录</text>
       <text class="art-main">每一天</text>
-      <text class="art-line">的基金变动</text>
+      <text class="art-line">的账单变动</text>
     </view>
   </view>
 

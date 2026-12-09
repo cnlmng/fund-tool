@@ -139,7 +139,7 @@ async function fetchLastDayChange(code) {
   });
 }
 
-/** 单只基金估算：指数型优先用跟踪指数涨跌幅（coverage=100），否则前十大持仓加权 */
+/** 单只账单估算：指数型优先用跟踪指数涨跌幅（coverage=100），否则前十大持仓加权 */
 async function estimateOne(code, info, last, quotes, withStocks, holdings, bench) {
   const base = {
     code: code,
@@ -170,7 +170,7 @@ async function estimateOne(code, info, last, quotes, withStocks, holdings, bench
   }
 
   if (isBondFund(base.ftype)) {
-    base.msg = '债券型基金不支持实时估算';
+    base.msg = '债券型账单不支持实时估算';
     return base;
   }
 
@@ -201,7 +201,7 @@ async function estimateOne(code, info, last, quotes, withStocks, holdings, bench
 
   const nav = base.prevNav;
 
-  // 指数/ETF/联接基金前十覆盖度天然偏低，放宽阈值不卡 30%
+  // 指数/ETF/联接账单前十覆盖度天然偏低，放宽阈值不卡 30%
   const looseCoverage = isIndex;
 
   if (holdings && holdings.stocks && holdings.stocks.length) {
@@ -220,7 +220,7 @@ async function estimateOne(code, info, last, quotes, withStocks, holdings, bench
         base.estPct = r.estPct;
         if (withStocks) base.stocks = r.stocks;
         if (looseCoverage && r.coverage < MIN_COVERAGE) {
-          base.msg = '指数基金估算仅供参考';
+          base.msg = '指数账单估算仅供参考';
         }
         return base;
       }
@@ -229,7 +229,7 @@ async function estimateOne(code, info, last, quotes, withStocks, holdings, bench
       base.msg = nav > 0 ? '暂未取到重仓股行情' : '净值基准缺失';
     }
   } else {
-    base.msg = '未取到季报持仓（新基金或尚未披露）';
+    base.msg = '未取到季报持仓（新账单或尚未披露）';
   }
 
   base.msg = base.msg || '暂无估值数据';
@@ -360,7 +360,7 @@ async function estimateTrend(code) {
           return { t: p.t, pct: round(p.pct, 3), nav: round(prevNav * (1 + p.pct / 100), 4) };
         });
 
-        // 优先用腾讯指数介绍，无则用 F10 基金投资目标
+        // 优先用腾讯指数介绍，无则用 F10 账单投资目标
         const result = { prevNav: prevNav, points: points, date: t.date, benchDesc: t.introduce || bench.desc || '' };
         if (!patchActualLast(result, last)) {
           await patchLastPoint(result, [bench.txCode], { isIndex: true });
@@ -373,7 +373,7 @@ async function estimateTrend(code) {
   const holdings = await fetchHoldings(code);
   if (!holdings || !holdings.stocks || !holdings.stocks.length) return null;
 
-  // 指数/ETF/联接基金前十覆盖度天然偏低，放宽阈值不卡 30%
+  // 指数/ETF/联接账单前十覆盖度天然偏低，放宽阈值不卡 30%
   const looseCoverage = isIndex;
 
   const trends = {};

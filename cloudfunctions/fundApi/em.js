@@ -1,4 +1,4 @@
-/** 数据源：天天基金（基金数据）+ 腾讯/新浪（行情），公开免费接口 */
+/** 数据源：天天账单（账单数据）+ 腾讯/新浪（行情），公开免费接口 */
 const https = require('https');
 
 const UA =
@@ -92,7 +92,7 @@ function toSecid(code) {
   return '0.' + c; // 深市 / 北交所
 }
 
-/** 过滤联想接口混入的股票/指数/板块等非基金结果 */
+/** 过滤联想接口混入的股票/指数/板块等非账单结果 */
 const FUND_TYPE_RE = /型|QDII|FOF|ETF|LOF|REITs|理财/i;
 
 async function searchFund(key) {
@@ -121,7 +121,7 @@ async function searchFund(key) {
       return it && FUND_TYPE_RE.test(it.type);
     });
 
-  // 6 位数字（基金代码）时精确查并置顶（联想接口对代码片段匹配不准）
+  // 6 位数字（账单代码）时精确查并置顶（联想接口对代码片段匹配不准）
   if (/^\d{6}$/.test(k)) {
     try {
       const info = await getFundInfo(k);
@@ -149,7 +149,7 @@ async function searchFund(key) {
   return items.slice(0, 20);
 }
 
-/** 基金基本信息（名称、类型、规模） */
+/** 账单基本信息（名称、类型、规模） */
 async function getFundInfo(fcode) {
   if (!isValidFundCode(fcode)) return null;
   const url =
